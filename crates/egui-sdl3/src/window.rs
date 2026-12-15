@@ -33,9 +33,9 @@
 use crate::Rotation;
 #[cfg(feature = "canvas-backend")]
 use egui_sdl_core::canvas::rotate_frame;
+use sdl3::VideoSubsystem;
 use sdl3::event::Event;
 use sdl3::video::{Window, WindowBuilder};
-use sdl3::VideoSubsystem;
 
 /// A way to put egui on screen. Apps list the ones they accept, best first.
 #[non_exhaustive]

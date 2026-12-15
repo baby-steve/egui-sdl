@@ -30,4 +30,4 @@ pub mod wgpu;
 
 pub use rotation::Rotation;
 pub use run_output::{EguiRunOutput, Integration};
-pub use state::{modifiers, EventResponse, Platform, State, Touch};
+pub use state::{EventResponse, Platform, State, Touch, modifiers};

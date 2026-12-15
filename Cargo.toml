@@ -1,9 +1,9 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = ["crates/egui-sdl-core", "crates/egui-sdl2", "crates/egui-sdl3"]
 
 [workspace.package]
-edition = "2021"
+edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/mxmgorin/egui-sdl"

@@ -425,11 +425,7 @@ impl egui_sdl_core::Integration for State {
 #[inline]
 pub fn native_pixels_per_point(window: &Window) -> f32 {
     let scale = window.display_scale();
-    if scale > 0.0 {
-        scale
-    } else {
-        1.0
-    }
+    if scale > 0.0 { scale } else { 1.0 }
 }
 
 /// Returns drawable pixels per egui point: the display scale times egui's zoom.

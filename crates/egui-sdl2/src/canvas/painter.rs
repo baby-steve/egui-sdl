@@ -5,7 +5,7 @@
 
 use egui::epaint::{ImageDelta, Primitive};
 use egui::{ClippedPrimitive, ImageData, TexturesDelta};
-use egui_sdl_core::canvas::{self as core, Blit, MeshPiece, BYTES_PER_PIXEL};
+use egui_sdl_core::canvas::{self as core, BYTES_PER_PIXEL, Blit, MeshPiece};
 use sdl2::pixels::PixelFormatEnum;
 use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas, RenderTarget, Texture, TextureCreator};
@@ -255,12 +255,12 @@ impl<C> Painter<C> {
         let h = img.height() as u32;
         let pitch = (w as usize) * BYTES_PER_PIXEL;
 
-        if delta.pos.is_none() {
-            if let Some(tex) = self.textures.get(&id) {
-                let q = tex.query();
-                if q.width != w || q.height != h {
-                    self.free_texture(&id);
-                }
+        if delta.pos.is_none()
+            && let Some(tex) = self.textures.get(&id)
+        {
+            let q = tex.query();
+            if q.width != w || q.height != h {
+                self.free_texture(&id);
             }
         }
 

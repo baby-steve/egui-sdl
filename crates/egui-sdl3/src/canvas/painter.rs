@@ -7,7 +7,7 @@
 
 use egui::epaint::{ImageDelta, Primitive};
 use egui::{ClippedPrimitive, ImageData, TexturesDelta};
-use egui_sdl_core::canvas::{self as core, Blit, MeshPiece, BYTES_PER_PIXEL};
+use egui_sdl_core::canvas::{self as core, BYTES_PER_PIXEL, Blit, MeshPiece};
 use sdl3::pixels::PixelFormat;
 use sdl3::rect::Rect;
 use sdl3::render::{BlendMode, Canvas, RenderTarget, ScaleMode, Texture, TextureCreator};
@@ -41,7 +41,7 @@ pub fn preferred_format<T: RenderTarget>(canvas: &Canvas<T>) -> PixelFormat {
 
 /// Returns the texture formats `canvas`'s renderer lists, best first.
 fn texture_formats<T: RenderTarget>(canvas: &Canvas<T>) -> Vec<PixelFormat> {
-    use sdl3::sys::pixels::{SDL_PixelFormat, SDL_PIXELFORMAT_UNKNOWN};
+    use sdl3::sys::pixels::{SDL_PIXELFORMAT_UNKNOWN, SDL_PixelFormat};
     use sdl3::sys::properties::SDL_GetPointerProperty;
     use sdl3::sys::render::{SDL_GetRendererProperties, SDL_PROP_RENDERER_TEXTURE_FORMATS_POINTER};
 
@@ -271,12 +271,12 @@ impl<C> Painter<C> {
         let h = img.height() as u32;
         let pitch = (w as usize) * BYTES_PER_PIXEL;
 
-        if delta.pos.is_none() {
-            if let Some(tex) = self.textures.get(&id) {
-                let q = tex.query();
-                if q.width != w || q.height != h {
-                    self.free_texture(&id);
-                }
+        if delta.pos.is_none()
+            && let Some(tex) = self.textures.get(&id)
+        {
+            let q = tex.query();
+            if q.width != w || q.height != h {
+                self.free_texture(&id);
             }
         }
 

@@ -55,14 +55,13 @@ impl App {
     pub fn handle_event(&mut self, event: &Event) {
         let resp = self.egui.on_event(&self.canvas, event);
 
-        if !resp.consumed {
-            if let Event::Window {
+        if !resp.consumed
+            && let Event::Window {
                 win_event: WindowEvent::Close,
                 ..
             } = event
-            {
-                self.ui.quit = true;
-            }
+        {
+            self.ui.quit = true;
         }
     }
 

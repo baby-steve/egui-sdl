@@ -581,9 +581,11 @@ mod tests {
         mesh.add_triangle(3, 4, 5);
         let pieces: Vec<_> = mesh_pieces(&mesh, 1.0).collect();
         assert_eq!(pieces.len(), 2);
-        assert!(pieces
-            .iter()
-            .all(|piece| matches!(piece, MeshPiece::Triangle(_))));
+        assert!(
+            pieces
+                .iter()
+                .all(|piece| matches!(piece, MeshPiece::Triangle(_)))
+        );
     }
 
     /// A 3x2 window, so a quarter turn is visibly a different shape.

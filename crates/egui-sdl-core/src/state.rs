@@ -406,10 +406,10 @@ impl<P: Platform> State<P> {
                 self.egui_input.events.push(egui::Event::Copy);
             } else if key == Key::Cut || (command && key == Key::X) {
                 self.egui_input.events.push(egui::Event::Cut);
-            } else if key == Key::Paste || (command && key == Key::V) {
-                if let Some(contents) = self.platform.clipboard_text() {
-                    self.egui_input.events.push(egui::Event::Text(contents));
-                }
+            } else if (key == Key::Paste || (command && key == Key::V))
+                && let Some(contents) = self.platform.clipboard_text()
+            {
+                self.egui_input.events.push(egui::Event::Text(contents));
             }
         }
 
