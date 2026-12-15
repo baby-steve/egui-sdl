@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list that comes up, with `set_rotation` for a UI turned by quarter turns.
 - The `default_fonts` feature, on by default: egui's bundled fonts.
 - The `sdl3-link-framework` feature.
+- The `canvas-backend` paints `Shape::Clear`.
 
 ### Changed
 
@@ -23,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [its changelog](https://github.com/mxmgorin/egui-sdl/blob/main/crates/egui-sdl2/CHANGELOG.md)
   from 0.5.0 on lists the changes since 0.4.0.
 - egui's scale follows the display's scale setting.
-- Updated `egui`, `egui_glow` and `egui-wgpu` from 0.34 to 0.37, and `sdl3`
+- Updated `egui`, `egui_glow` and `egui-wgpu` from 0.34 to 0.38, and `sdl3`
   from 0.18 to 0.23.
 
 ### Removed

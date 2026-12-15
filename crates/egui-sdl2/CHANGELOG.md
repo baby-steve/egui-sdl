@@ -11,9 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `Copy`, `Cut`, `Paste` and `Plus` keys and the keypad's `Enter`,
   `Plus`, `Minus`, `Equals` and `Period` reach egui.
+- The `canvas-backend` paints `Shape::Clear`.
 
 ### Changed
 
+- Updated `egui`, `egui_glow` and `egui-wgpu` from 0.37 to 0.38.
 - The SDL-version-independent part (input state, rotation, painter logic)
   moved to the `egui-sdl-core` crate; the public API is unchanged.
 - The `canvas-backend` feature no longer pulls in `bytemuck`.

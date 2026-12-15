@@ -131,6 +131,7 @@ impl Rotation {
                     log::warn!("a paint callback is not turned with the screen");
                     callback.rect = self.rect_to_window(callback.rect, window);
                 }
+                egui::epaint::Primitive::Clear(rect) => *rect = self.rect_to_window(*rect, window),
             }
         }
     }
@@ -267,5 +268,21 @@ mod tests {
             jobs[0].clip_rect,
             Rect::from_min_max(Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0))
         );
+    }
+
+    #[test]
+    fn a_turned_clear_covers_the_turned_rect() {
+        let rect = Rect::from_min_max(Pos2::ZERO, Pos2::new(40.0, 10.0));
+        let mut jobs = vec![ClippedPrimitive {
+            clip_rect: rect,
+            primitive: egui::epaint::Primitive::Clear(rect),
+        }];
+        Rotation::Cw90.turn_primitives(&mut jobs, WINDOW);
+        let egui::epaint::Primitive::Clear(cleared) = jobs[0].primitive else {
+            unreachable!("the job was built as a clear");
+        };
+        let turned = Rect::from_min_max(Pos2::new(630.0, 0.0), Pos2::new(640.0, 40.0));
+        assert_eq!(cleared, turned);
+        assert_eq!(jobs[0].clip_rect, turned);
     }
 }

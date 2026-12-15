@@ -6,7 +6,7 @@
 use egui::epaint::{ImageDelta, Primitive};
 use egui::{ClippedPrimitive, ImageData, TexturesDelta};
 use egui_sdl_core::canvas::{self as core, BYTES_PER_PIXEL, Blit, MeshPiece};
-use sdl2::pixels::PixelFormatEnum;
+use sdl2::pixels::{Color, PixelFormatEnum};
 use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas, RenderTarget, Texture, TextureCreator};
 use sdl2::surface::{Surface, SurfaceContext};
@@ -233,6 +233,9 @@ impl<C> Painter<C> {
                     // TODO
                     log::warn!("PaintCallbacks are not supported")
                 }
+                Primitive::Clear(rect) => {
+                    self.clear_rect(canvas, pixels_per_point, job.clip_rect.intersect(rect))
+                }
             }
         }
         // Clear the clip once, after all meshes, so content the caller draws
@@ -250,7 +253,7 @@ impl<C> Painter<C> {
         // Straight alpha, to match the vertex colours: see `into_sdl_vertex`. The
         // font atlas arrives as premultiplied white coverage, and becomes white
         // with the coverage in alpha, which is what modulating a texture expects.
-        core::write_texels(&img.pixels, self.channels, &mut self.pixel_scratch);
+        core::write_texels(img.pixels(), self.channels, &mut self.pixel_scratch);
         let w = img.width() as u32;
         let h = img.height() as u32;
         let pitch = (w as usize) * BYTES_PER_PIXEL;
@@ -301,20 +304,11 @@ impl<C> Painter<C> {
             None => (std::ptr::null_mut(), None),
         };
 
-        let clip_rect = sdl_rect(core::clip_in_pixels(clip_rect, pixels_per_point));
-        // Confined to the damaged area, and dropped when it falls outside it.
-        let clip_rect = match self.damage {
-            Some(damage) => match clip_rect.intersection(damage) {
-                Some(clipped) => clipped,
-                None => return,
-            },
-            None => clip_rect,
-        };
-        // Adjacent meshes (e.g. all glyphs in one panel) usually share a clip;
-        // only hit `SDL_RenderSetClipRect` when it actually changes.
-        if self.last_clip != Some(clip_rect) {
-            canvas.set_clip_rect(clip_rect);
-            self.last_clip = Some(clip_rect);
+        if self
+            .clip_to(canvas, core::clip_in_pixels(clip_rect, pixels_per_point))
+            .is_none()
+        {
+            return;
         }
 
         // Repacked once per mesh, into a buffer kept across meshes and frames:
@@ -349,6 +343,51 @@ impl<C> Painter<C> {
             }
         }
         self.flush_triangles(canvas, texture_ptr);
+    }
+
+    /// Sets the pixels of `rect` (in points) to transparent black, without blending.
+    fn clear_rect<T: RenderTarget<Context = C>>(
+        &mut self,
+        canvas: &mut Canvas<T>,
+        pixels_per_point: f32,
+        rect: egui::Rect,
+    ) {
+        let area = core::clip_in_pixels(rect, pixels_per_point);
+        // SDL widens an empty rect to a pixel, which a clear must leave alone.
+        if area.w == 0 || area.h == 0 {
+            return;
+        }
+        let Some(area) = self.clip_to(canvas, area) else {
+            return;
+        };
+        canvas.set_blend_mode(BlendMode::None);
+        canvas.set_draw_color(Color::RGBA(0, 0, 0, 0));
+        if let Err(e) = canvas.fill_rect(area) {
+            log::error!("clearing a rect failed: {e}");
+        }
+        canvas.set_blend_mode(BlendMode::Blend);
+    }
+
+    /// Clips the canvas to `clip` confined to the damaged area; returns the
+    /// applied clip, or `None` when nothing of it is left to paint.
+    fn clip_to<T: RenderTarget<Context = C>>(
+        &mut self,
+        canvas: &mut Canvas<T>,
+        clip: core::IntRect,
+    ) -> Option<Rect> {
+        let clip_rect = sdl_rect(clip);
+        // Confined to the damaged area, and dropped when it falls outside it.
+        let clip_rect = match self.damage {
+            Some(damage) => clip_rect.intersection(damage)?,
+            None => clip_rect,
+        };
+        // Adjacent meshes (e.g. all glyphs in one panel) usually share a clip;
+        // only hit `SDL_RenderSetClipRect` when it actually changes.
+        if self.last_clip != Some(clip_rect) {
+            canvas.set_clip_rect(clip_rect);
+            self.last_clip = Some(clip_rect);
+        }
+        Some(clip_rect)
     }
 
     /// Draw whatever indices have accumulated in `index_scratch` as triangles

@@ -11,8 +11,8 @@ homepage = "https://github.com/mxmgorin/egui-sdl"
 
 [workspace.dependencies]
 egui-sdl-core = { version = "0.1.0", path = "crates/egui-sdl-core" }
-egui = { version = "0.37.0", default-features = false }
-egui-wgpu = "0.37.0"
+egui = { version = "0.38.1", default-features = false }
+egui-wgpu = "0.38.1"
 log = "0.4.35"
 web-time = "1.1.0"
 webbrowser = "1.2.7"
