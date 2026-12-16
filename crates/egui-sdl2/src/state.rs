@@ -306,7 +306,6 @@ impl State {
             WindowEvent::Shown
             | WindowEvent::Hidden
             | WindowEvent::Exposed
-            | WindowEvent::Moved(_, _)
             | WindowEvent::Restored
             | WindowEvent::Enter
             | WindowEvent::Close => EventResponse {
@@ -316,6 +315,8 @@ impl State {
             WindowEvent::Leave => self.inner.on_pointer_gone(),
             WindowEvent::TakeFocus | WindowEvent::FocusGained => self.inner.on_focus(true),
             WindowEvent::FocusLost => self.inner.on_focus(false),
+            // The last frame stays valid at the new position.
+            WindowEvent::Moved(_, _) => EventResponse::default(),
             WindowEvent::HitTest
             | WindowEvent::ICCProfChanged
             | WindowEvent::DisplayChanged(_)

@@ -346,11 +346,12 @@ impl State {
                     consumed: false,
                 }
             }
+            // The last frame stays valid at the new position.
+            WindowEvent::Moved(_, _) => EventResponse::default(),
             WindowEvent::Shown
             | WindowEvent::Hidden
             | WindowEvent::Exposed
             | WindowEvent::Occluded
-            | WindowEvent::Moved(_, _)
             | WindowEvent::MouseEnter
             | WindowEvent::CloseRequested => EventResponse {
                 repaint: true,
