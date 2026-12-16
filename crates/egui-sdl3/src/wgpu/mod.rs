@@ -123,8 +123,8 @@ impl EguiWgpu {
     /// Paint the results of the last call to [`Self::run`].
     pub fn paint(&mut self, clear_color: [f32; 4]) {
         let pixels_per_point = self.run_output.pixels_per_point;
-        let (mut textures_delta, shapes) = self.run_output.take();
-        let mut clipped_primitives = self.ctx.tessellate(shapes, pixels_per_point);
+        let (mut textures_delta, mut clipped_primitives) =
+            self.run_output.take_primitives(&self.ctx);
         // A turned frame was laid out for the screen the other way round; the
         // surface is still the window, so bring the geometry back to it.
         let rotation = self.state.rotation();

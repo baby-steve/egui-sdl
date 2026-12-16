@@ -139,4 +139,34 @@ impl EguiRunOutput {
 
         (textures_delta, shapes)
     }
+
+    /// Takes the texture updates, like [`Self::take`], and tessellates the shapes
+    /// with `ctx`; returns both, with no primitives before `ctx`'s first pass.
+    pub fn take_primitives(
+        &mut self,
+        ctx: &egui::Context,
+    ) -> (egui::TexturesDelta, Vec<egui::ClippedPrimitive>) {
+        let pixels_per_point = self.pixels_per_point;
+        let (textures_delta, shapes) = self.take();
+        // egui loads its fonts in its first pass and cannot tessellate before it.
+        let primitives = if shapes.is_empty() {
+            Vec::new()
+        } else {
+            ctx.tessellate(shapes, pixels_per_point)
+        };
+        (textures_delta, primitives)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_is_tessellated_before_the_first_pass() {
+        let mut output = EguiRunOutput::default();
+        let (textures_delta, primitives) = output.take_primitives(&egui::Context::default());
+        assert!(textures_delta.is_empty());
+        assert!(primitives.is_empty());
+    }
 }

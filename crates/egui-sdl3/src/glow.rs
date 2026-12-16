@@ -80,8 +80,8 @@ impl EguiGlow {
     /// Paint the results of the last call to [`Self::run`].
     pub fn paint(&mut self) {
         let pixels_per_point = self.run_output.pixels_per_point;
-        let (mut textures_delta, shapes) = self.run_output.take();
-        let mut clipped_primitives = self.ctx.tessellate(shapes, pixels_per_point);
+        let (mut textures_delta, mut clipped_primitives) =
+            self.run_output.take_primitives(&self.ctx);
         // Drawable size: egui laid out for it, and the GL viewport covers it.
         let screen_size = self.state.get_drawable_size();
         // A turned frame was laid out for the screen the other way round; its

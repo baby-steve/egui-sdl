@@ -88,8 +88,8 @@ impl EguiGlow {
     /// Paint the results of the last call to [`Self::run`].
     pub fn paint(&mut self) {
         let pixels_per_point = self.run_output.pixels_per_point;
-        let (mut textures_delta, shapes) = self.run_output.take();
-        let mut clipped_primitives = self.ctx.tessellate(shapes, pixels_per_point);
+        let (mut textures_delta, mut clipped_primitives) =
+            self.run_output.take_primitives(&self.ctx);
         // egui laid out for the drawable (physical) size and the GL viewport
         // covers the physical framebuffer, so pass drawable size — not the
         // logical window size — or content is clipped/scaled wrong on HiDPI.
