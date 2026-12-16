@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
 ### Added
 
 - Text input starts and stops with egui's text focus, with the IME window at
@@ -39,4 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - First release: egui-sdl2 0.4.0 ported to SDL3 by
   [abus-sh](https://github.com/abus-sh).
 
+[Unreleased]: https://github.com/mxmgorin/egui-sdl/compare/egui-sdl3-v0.5.0...HEAD
+[0.5.0]: https://github.com/mxmgorin/egui-sdl/releases/tag/egui-sdl3-v0.5.0
 [0.4.0]: https://github.com/abus-sh/egui-sdl3
