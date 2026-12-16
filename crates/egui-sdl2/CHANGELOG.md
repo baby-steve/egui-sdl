@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed texture upload in the `canvas-backend` is logged instead of
   panicking.
 - egui's progress cursor shows as SDL's wait-arrow cursor.
+- The wgpu backend delivers screenshots of a window that stops painting, such
+  as a hidden one.
 
 ## [0.13.0] - 2026-11-26
 
