@@ -313,14 +313,18 @@ impl EguiWindow {
                     log::error!("could not resize the offscreen target: {e}");
                 }
 
+                let rotation = egui.state.rotation();
+                // The frame egui laid out: a quarter turn lays it out as tall as the
+                // window is wide.
+                let (w, h) = if rotation.swaps_axes() {
+                    (size.1, size.0)
+                } else {
+                    *size
+                };
                 offscreen.set_draw_color(rgb(clear_color));
                 // Only the window's part of the square offscreen is painted and shown.
-                let cleared = offscreen.fill_rect(sdl3::render::FRect::new(
-                    0.0,
-                    0.0,
-                    size.0 as f32,
-                    size.1 as f32,
-                ));
+                let cleared =
+                    offscreen.fill_rect(sdl3::render::FRect::new(0.0, 0.0, w as f32, h as f32));
                 if let Err(e) = cleared {
                     log::error!("could not clear the offscreen frame: {e}");
                 }
@@ -330,7 +334,6 @@ impl EguiWindow {
                 if !unsafe { sdl3::sys::render::SDL_FlushRenderer(offscreen.raw()) } {
                     log::error!("could not flush the offscreen frame: {}", sdl3::get_error());
                 }
-                let rotation = egui.state.rotation();
                 let surface = offscreen.surface();
                 let pitch = surface.pitch() as usize;
                 // egui painted into the square offscreen's top-left corner: the
