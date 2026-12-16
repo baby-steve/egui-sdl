@@ -79,13 +79,14 @@ impl State {
             clipboard: window.subsystem().clipboard(),
             cursor: None,
         };
-        let inner = egui_sdl_core::State::new(
+        let mut inner = egui_sdl_core::State::new(
             egui_ctx,
             viewport_id,
             window.drawable_size(),
             native_pixels_per_point(window),
             platform,
         );
+        inner.set_monitor_refresh_rate(monitor_refresh_rate(window));
 
         State {
             inner,
@@ -315,12 +316,19 @@ impl State {
             WindowEvent::Leave => self.inner.on_pointer_gone(),
             WindowEvent::TakeFocus | WindowEvent::FocusGained => self.inner.on_focus(true),
             WindowEvent::FocusLost => self.inner.on_focus(false),
+            WindowEvent::DisplayChanged(_) => {
+                self.inner
+                    .set_monitor_refresh_rate(monitor_refresh_rate(window));
+                EventResponse {
+                    repaint: true,
+                    consumed: false,
+                }
+            }
             // The last frame stays valid at the new position.
             WindowEvent::Moved(_, _) => EventResponse::default(),
-            WindowEvent::HitTest
-            | WindowEvent::ICCProfChanged
-            | WindowEvent::DisplayChanged(_)
-            | WindowEvent::None => EventResponse::default(),
+            WindowEvent::HitTest | WindowEvent::ICCProfChanged | WindowEvent::None => {
+                EventResponse::default()
+            }
         }
     }
 
@@ -438,6 +446,15 @@ pub fn pixels_per_point(egui_ctx: &egui::Context, window: &Window) -> f32 {
     let native_pixels_per_point = native_pixels_per_point(window);
     let egui_zoom_factor = egui_ctx.zoom_factor();
     egui_zoom_factor * native_pixels_per_point
+}
+
+/// Returns the refresh rate of the display `window` is on, in Hz; `None` if SDL
+/// does not know it.
+fn monitor_refresh_rate(window: &Window) -> Option<f32> {
+    let display = window.display_index().ok()?;
+    let mode = window.subsystem().current_display_mode(display).ok()?;
+    // SDL reports an unknown rate as zero.
+    (mode.refresh_rate > 0).then_some(mode.refresh_rate as f32)
 }
 
 #[inline]

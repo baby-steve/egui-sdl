@@ -126,13 +126,14 @@ impl State {
             cursor: None,
             window_id: window.id(),
         };
-        let inner = egui_sdl_core::State::new(
+        let mut inner = egui_sdl_core::State::new(
             egui_ctx,
             viewport_id,
             window.size_in_pixels(),
             native_pixels_per_point(window),
             platform,
         );
+        inner.set_monitor_refresh_rate(monitor_refresh_rate(window));
 
         State {
             inner,
@@ -336,11 +337,19 @@ impl State {
             | WindowEvent::Minimized
             | WindowEvent::Maximized
             | WindowEvent::Restored
-            | WindowEvent::DisplayChanged(_)
             | WindowEvent::EnterFullscreen
             | WindowEvent::LeaveFullscreen
             | WindowEvent::None => {
                 self.sync_window_size(window);
+                EventResponse {
+                    repaint: true,
+                    consumed: false,
+                }
+            }
+            WindowEvent::DisplayChanged(_) => {
+                self.sync_window_size(window);
+                self.inner
+                    .set_monitor_refresh_rate(monitor_refresh_rate(window));
                 EventResponse {
                     repaint: true,
                     consumed: false,
@@ -419,6 +428,17 @@ impl egui_sdl_core::Integration for State {
     fn handle_platform_output(&mut self, platform_output: egui::PlatformOutput) {
         State::handle_platform_output(self, platform_output)
     }
+}
+
+/// Returns the refresh rate of the display `window` is on, in Hz; `None` if SDL
+/// does not know it.
+fn monitor_refresh_rate(window: &Window) -> Option<f32> {
+    let display = window.get_display().ok()?;
+    // SAFETY: SDL owns the mode and keeps it while the display is connected;
+    // it is read before returning.
+    let mode = unsafe { sdl3::sys::video::SDL_GetCurrentDisplayMode(display.to_ll()).as_ref()? };
+    // SDL reports an unknown rate as zero.
+    (mode.refresh_rate > 0.0).then_some(mode.refresh_rate)
 }
 
 /// Returns drawable pixels per egui point before egui's zoom: the window's

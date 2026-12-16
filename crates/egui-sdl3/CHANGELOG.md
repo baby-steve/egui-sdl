@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `default_fonts` feature, on by default: egui's bundled fonts.
 - The `sdl3-link-framework` feature.
 - The `canvas-backend` paints `Shape::Clear`.
+- `ViewportInfo::monitor_refresh_rate` reports the display's refresh rate.
 
 ### Changed
 

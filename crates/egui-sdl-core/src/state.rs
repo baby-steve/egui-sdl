@@ -193,6 +193,15 @@ impl<P: Platform> State<P> {
         self.egui_input.screen_rect = self.screen_rect();
     }
 
+    /// Records the refresh rate of the display the window is on, in Hz; `None` if unknown.
+    pub fn set_monitor_refresh_rate(&mut self, refresh_rate: Option<f32>) {
+        self.egui_input
+            .viewports
+            .entry(self.viewport_id)
+            .or_default()
+            .monitor_refresh_rate = refresh_rate;
+    }
+
     /// The turned screen in points; `None` while the drawable is empty.
     fn screen_rect(&self) -> Option<Rect> {
         let ppp = self.pixels_per_point();

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `Copy`, `Cut`, `Paste` and `Plus` keys and the keypad's `Enter`,
   `Plus`, `Minus`, `Equals` and `Period` reach egui.
 - The `canvas-backend` paints `Shape::Clear`.
+- `ViewportInfo::monitor_refresh_rate` reports the display's refresh rate.
 
 ### Changed
 
