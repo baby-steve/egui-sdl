@@ -95,7 +95,7 @@ enum Backend {
         offscreen: sdl2::render::Canvas<sdl2::surface::Surface<'static>>,
         /// The offscreen pixels, uploaded and copied once per frame.
         present: sdl2::render::Texture,
-        /// Window size `offscreen` and `present` were built for.
+        /// Window size `present` was built for; `offscreen` covers its longer edge.
         size: (u32, u32),
         egui: crate::EguiCanvas<sdl2::surface::SurfaceContext<'static>>,
     },
@@ -315,27 +315,8 @@ impl EguiWindow {
                 size,
                 egui,
             } => {
-                // Rebuild on resize so surface, texture and window stay 1:1.
-                if canvas.output_size().is_ok_and(|s| s != *size) {
-                    let format = egui.painter.format();
-                    match rebuild_blit_targets(canvas, format) {
-                        Ok((new_offscreen, new_present, new_size)) => {
-                            let rotation = egui.state.rotation();
-                            egui.destroy();
-                            *egui = crate::EguiCanvas::for_surface_with_format(
-                                canvas.window(),
-                                &new_offscreen,
-                                format,
-                            );
-                            // The fresh state starts unturned; the window's turn
-                            // outlives the target it was being presented on.
-                            egui.state.set_rotation(rotation);
-                            *offscreen = new_offscreen;
-                            *present = new_present;
-                            *size = new_size;
-                        }
-                        Err(e) => log::error!("could not resize the offscreen target: {e}"),
-                    }
+                if let Err(e) = fit_blit_targets(canvas, offscreen, present, size, egui) {
+                    log::error!("could not resize the offscreen target: {e}");
                 }
 
                 offscreen.set_draw_color(rgb(clear_color));
@@ -505,27 +486,24 @@ fn build_canvas(
     })
 }
 
-/// The offscreen surface, its presentation texture, and the size both cover.
+/// The canvas egui is drawn on offscreen, by SDL's software renderer.
 #[cfg(feature = "canvas-backend")]
-type BlitTargets = (
-    sdl2::render::Canvas<sdl2::surface::Surface<'static>>,
-    sdl2::render::Texture,
-    (u32, u32),
-);
+type Offscreen = sdl2::render::Canvas<sdl2::surface::Surface<'static>>;
 
+/// Returns a square offscreen canvas `side` pixels across.
 #[cfg(feature = "canvas-backend")]
-fn rebuild_blit_targets(
+fn offscreen_target(side: u32, format: sdl2::pixels::PixelFormatEnum) -> Result<Offscreen, String> {
+    let surface = sdl2::surface::Surface::new(side, side, format)?;
+    sdl2::render::Canvas::from_surface(surface)
+}
+
+/// Returns the streaming texture a frame of `size` reaches the window through.
+#[cfg(feature = "canvas-backend")]
+fn present_texture(
     canvas: &sdl2::render::WindowCanvas,
     format: sdl2::pixels::PixelFormatEnum,
-) -> Result<BlitTargets, String> {
-    let size = canvas.output_size()?;
-    // Square, on the longer edge: a quarter turn lays the screen out as tall as
-    // the window is wide, and sizing the surface to the turn instead would mean
-    // rebuilding the renderer whenever the turn changed — which takes egui's
-    // textures with it. egui paints into the top-left corner either way.
-    let side = size.0.max(size.1);
-    let surface = sdl2::surface::Surface::new(side, side, format)?;
-    let offscreen = sdl2::render::Canvas::from_surface(surface)?;
+    size: (u32, u32),
+) -> Result<sdl2::render::Texture, String> {
     let mut present = canvas
         .texture_creator()
         .create_texture_streaming(format, size.0, size.1)
@@ -535,7 +513,58 @@ fn rebuild_blit_targets(
     // short of opaque against whatever the window happened to hold, and there is
     // nothing under a full frame worth mixing in.
     present.set_blend_mode(sdl2::render::BlendMode::None);
-    Ok((offscreen, present, size))
+    Ok(present)
+}
+
+/// Returns the side an offscreen outgrown by a window of `size` is rebuilt at:
+/// the display's longer edge in pixels, so later resizes fit, or the window's
+/// own where that is longer or the display is unknown.
+#[cfg(feature = "canvas-backend")]
+fn grown_side(window: &Window, size: (u32, u32)) -> u32 {
+    let display = window
+        .display_index()
+        .and_then(|index| window.subsystem().desktop_display_mode(index))
+        .map_or(0, |mode| {
+            let side = mode.w.max(mode.h) as f32 * crate::state::native_pixels_per_point(window);
+            side.round() as u32
+        });
+    display.max(size.0).max(size.1)
+}
+
+/// Fits the blit targets to the window's size. A size within the offscreen
+/// only needs a new presentation texture; outgrowing it moves egui to a larger
+/// offscreen, which starts egui afresh.
+#[cfg(feature = "canvas-backend")]
+fn fit_blit_targets(
+    canvas: &sdl2::render::WindowCanvas,
+    offscreen: &mut Offscreen,
+    present: &mut sdl2::render::Texture,
+    size: &mut (u32, u32),
+    egui: &mut crate::EguiCanvas<sdl2::surface::SurfaceContext<'static>>,
+) -> Result<(), String> {
+    // A renderer that cannot report its size keeps the targets it was built with.
+    let Ok(new_size) = canvas.output_size() else {
+        return Ok(());
+    };
+    if new_size == *size {
+        return Ok(());
+    }
+    let format = egui.painter.format();
+    if new_size.0.max(new_size.1) > offscreen.surface().width() {
+        let new_offscreen = offscreen_target(grown_side(canvas.window(), new_size), format)?;
+        let rotation = egui.state.rotation();
+        egui.destroy();
+        *egui = crate::EguiCanvas::for_surface_with_format(canvas.window(), &new_offscreen, format);
+        // The fresh state starts unturned; the window's turn
+        // outlives the target it was being presented on.
+        egui.state.set_rotation(rotation);
+        *offscreen = new_offscreen;
+    }
+    let new_present = present_texture(canvas, format, new_size)?;
+    // SAFETY: the old texture is swapped out here, so nothing draws it again.
+    unsafe { std::mem::replace(present, new_present).destroy() };
+    *size = new_size;
+    Ok(())
 }
 
 #[cfg(feature = "canvas-backend")]
@@ -551,7 +580,13 @@ fn build_canvas_blit(
     // The window's renderer decides: the whole frame crosses to it every frame.
     let format = crate::canvas::painter::preferred_format(&canvas);
     log::debug!("blit format: {format:?}");
-    let (offscreen, present, size) = rebuild_blit_targets(&canvas, format)?;
+    let size = canvas.output_size()?;
+    // Square, on the longer edge: a quarter turn lays the screen out as tall as
+    // the window is wide, and sizing the surface to the turn instead would mean
+    // rebuilding the renderer whenever the turn changed — which takes egui's
+    // textures with it. egui paints into the top-left corner either way.
+    let offscreen = offscreen_target(size.0.max(size.1), format)?;
+    let present = present_texture(&canvas, format, size)?;
     let egui = crate::EguiCanvas::for_surface_with_format(canvas.window(), &offscreen, format);
     Ok(Backend::CanvasBlit {
         canvas,

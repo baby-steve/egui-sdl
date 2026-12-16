@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a hidden one.
 - Painting before the first `run` no longer panics.
 - `Renderer::CanvasBlit` no longer panics when the window is resized.
+- Resizing a `Renderer::CanvasBlit` window keeps egui's state and no longer
+  leaks memory.
 
 ## [0.13.0] - 2026-11-26
 
