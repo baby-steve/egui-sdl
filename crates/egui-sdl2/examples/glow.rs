@@ -53,7 +53,7 @@ impl App {
             _gl_ctx: gl_ctx,
             window,
             egui,
-            ui: UiExample::default(),
+            ui: UiExample::new("OpenGL"),
         }
     }
 

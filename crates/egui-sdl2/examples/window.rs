@@ -29,7 +29,7 @@ fn main() {
     .expect("no renderer available");
     println!("running on {:?}", egui.renderer());
 
-    let mut ui = UiExample::default();
+    let mut ui = UiExample::new(format!("{:?}", egui.renderer()));
     let frame_dur = Duration::from_secs_f64(1.0 / common::TARGET_FPS);
     while !ui.quit {
         for event in event_pump.poll_iter() {

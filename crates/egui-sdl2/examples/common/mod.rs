@@ -2,24 +2,25 @@
 pub const TARGET_FPS: f64 = 60.0;
 
 pub struct UiExample {
+    /// What paints the UI, shown in its header.
+    pub backend: String,
     pub multiline_text: String,
     pub slider_value: f32,
     pub color: [f32; 4],
     pub quit: bool,
 }
 
-impl Default for UiExample {
-    fn default() -> Self {
+impl UiExample {
+    pub fn new(backend: impl Into<String>) -> Self {
         Self {
+            backend: backend.into(),
             multiline_text: String::new(),
             slider_value: 0.0,
             color: egui::Rgba::from_rgb(0.35, 0.55, 0.95).to_array(),
             quit: false,
         }
     }
-}
 
-impl UiExample {
     pub fn update(&mut self, ctx: &egui::Context) {
         // Keep animating even without input events (spinner, progress bar).
         ctx.request_repaint();
@@ -33,7 +34,7 @@ impl UiExample {
                     ui.add(egui::Spinner::new());
                     ui.label(egui::RichText::new("egui on SDL2").strong());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new("software · OpenGL · wgpu").weak());
+                        ui.label(egui::RichText::new(&self.backend).weak());
                     });
                 });
 

@@ -37,7 +37,7 @@ impl App {
 
         Self {
             egui,
-            ui: UiExample::default(),
+            ui: UiExample::new("wgpu"),
         }
     }
 

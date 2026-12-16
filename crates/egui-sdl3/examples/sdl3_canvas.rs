@@ -45,7 +45,7 @@ impl App {
         Self {
             canvas,
             egui,
-            ui: UiExample::default(),
+            ui: UiExample::new("SDL renderer"),
         }
     }
 
