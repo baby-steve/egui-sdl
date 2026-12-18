@@ -83,6 +83,38 @@ impl EguiWgpu {
         }
     }
 
+    pub async fn with_depth_texture(window: sdl2::video::Window, depth_format: wgpu::TextureFormat) -> Self {
+        let ctx = egui::Context::default();
+        let viewport_id = egui::ViewportId::ROOT;
+        let state = crate::State::new(&window, ctx.clone(), viewport_id);
+        let run_output = crate::EguiRunOutput::default();
+        let raw_display_handle = window
+            .display_handle()
+            .expect("SDL2 window must expose a display handle")
+            .as_raw();
+        let config = egui_wgpu::WgpuConfiguration {
+            wgpu_setup: egui_wgpu::WgpuSetup::from_display_handle(SdlDisplayHandle(
+                raw_display_handle,
+            )),
+            ..Default::default()
+        };
+        let mut painter = painter::Painter::new(ctx.clone(), config, 1, depth_format, true, false).await;
+        // SAFETY:
+        // Window lives as long as self
+        unsafe {
+            painter.set_window(viewport_id, &window).await.unwrap();
+        }
+
+        Self {
+            window,
+            ctx,
+            painter,
+            state,
+            run_output,
+            viewport_id,
+        }
+    }
+
     #[inline]
     pub fn on_event(&mut self, event: &sdl2::event::Event) -> crate::EventResponse {
         match event {
