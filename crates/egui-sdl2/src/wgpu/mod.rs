@@ -83,7 +83,7 @@ impl EguiWgpu {
         }
     }
 
-    pub async fn with_depth_texture(window: sdl2::video::Window, depth_format: wgpu::TextureFormat) -> Self {
+    pub async fn with_depth_texture(window: sdl2::video::Window, depth_format: egui_wgpu::wgpu::TextureFormat) -> Self {
         let ctx = egui::Context::default();
         let viewport_id = egui::ViewportId::ROOT;
         let state = crate::State::new(&window, ctx.clone(), viewport_id);
