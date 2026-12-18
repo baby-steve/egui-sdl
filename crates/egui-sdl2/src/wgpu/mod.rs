@@ -98,7 +98,7 @@ impl EguiWgpu {
             )),
             ..Default::default()
         };
-        let mut painter = painter::Painter::new(ctx.clone(), config, 1, depth_format, true, false).await;
+        let mut painter = painter::Painter::new(ctx.clone(), config, 1, Some(depth_format), true, false).await;
         // SAFETY:
         // Window lives as long as self
         unsafe {
